@@ -39,12 +39,13 @@ class CartService {
   }
 
   async expireOld() {
-    const all = await this.db.carts.read();
+    const raw = await this.db.stores.carts.read();
+    const all = Array.isArray(raw) ? raw : Object.values(raw || {});
     const now = Date.now();
     const expired = [];
     for (const c of all) {
-      if (c.status !== CART_STATUS.OPEN) continue;
-      const t = new Date(c.expiresAt).getTime();
+      if (!c || c.status !== CART_STATUS.OPEN) continue;
+      const t = new Date(c.expiresAt || c.createdAt).getTime();
       if (Number.isFinite(t) && t <= now) {
         const out = await this.expire(c.id);
         if (out) expired.push(out);

@@ -9,8 +9,9 @@ async function handleInteraction(interaction, ctx) {
   const { services, db, env, logger } = ctx;
   try {
     if (interaction.isChatInputCommand()) {
-      const cmd = ctx.commands.get(interaction.commandName);
-      if (!cmd) return interaction.reply({ content: 'Comando não encontrado.', ephemeral: true });
+      const commands = ctx.commands || ctx.client?.commands || interaction.client?.commands;
+      const cmd = commands?.get(interaction.commandName);
+      if (!cmd) return interaction.reply({ content: 'Comando nao encontrado.', ephemeral: true });
       return cmd.execute(interaction, ctx);
     }
 
