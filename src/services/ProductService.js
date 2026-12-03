@@ -4,7 +4,7 @@ class ProductService {
   constructor(db) { this.db = db; }
 
   async list() { return Object.values(await this.db.stores.products.read()); }
-  async get(id) { return (await this.db.stores.products.read())[id] || null; }
+  async get() { return (await this.db.stores.products.read())[id] || null; }
 
   async create(data) {
     const id = uid('prod');

@@ -10,13 +10,14 @@ module.exports = {
     .addSubcommand(s => s.setName('status').setDescription('Mostra status da call'))
     .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild),
   async execute(interaction, ctx) {
+    await interaction.deferReply({ flags: 64 }).catch(()=>{});
     const sub = interaction.options.getSubcommand();
     const guild = interaction.guild;
-    if (!guild) return interaction.reply({ content: 'Use no servidor.', ephemeral: true });
+    if (!guild) return interaction.editReply({ content: 'Use no servidor.' });
 
     if (sub === 'entrar') {
       const ch = interaction.options.getChannel('canal') || interaction.member?.voice?.channel;
-      if (!ch?.isVoiceBased()) return interaction.reply({ content: 'Informe um canal de voz ou entre em um.', ephemeral: true });
+      if (!ch?.isVoiceBased()) return interaction.editReply({ content: 'Informe um canal de voz ou entre em um.' });
       const existing = getVoiceConnection(guild.id);
       if (existing) try { existing.destroy(); } catch {}
       const conn = joinVoiceChannel({
@@ -28,20 +29,20 @@ module.exports = {
       });
       ctx.services.voice = ctx.services.voice || { bind(){} };
       ctx.env.VOICE_CHANNEL_ID = ch.id; // runtime
-      return interaction.reply({ content: `Conectado em: ${ch.name} (${ch.id})`, ephemeral: true });
+      return interaction.editReply({ content: `Conectado em: ${ch.name} (${ch.id})` });
     }
 
     if (sub === 'sair') {
       const conn = getVoiceConnection(guild.id);
-      if (!conn) return interaction.reply({ content: 'Não estou em call.', ephemeral: true });
+      if (!conn) return interaction.editReply({ content: 'Não estou em call.' });
       try { conn.destroy(); } catch {}
-      return interaction.reply({ content: 'Desconectado da call.', ephemeral: true });
+      return interaction.editReply({ content: 'Desconectado da call.' });
     }
 
     if (sub === 'status') {
       const conn = getVoiceConnection(guild.id);
       const cfg = ctx.env.VOICE_CHANNEL_ID ? `<#${ctx.env.VOICE_CHANNEL_ID}> (${ctx.env.VOICE_CHANNEL_ID})` : 'não configurado';
-      return interaction.reply({ content: `Status: ${conn ? 'conectado' : 'desconectado'}\nCanal configurado: ${cfg}`, ephemeral: true });
+      return interaction.editReply({ content: `Status: ${conn ? 'conectado' : 'desconectado'}\nCanal configurado: ${cfg}` });
     }
   }
 };

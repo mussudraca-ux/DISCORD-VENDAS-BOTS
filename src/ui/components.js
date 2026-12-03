@@ -5,10 +5,24 @@ const V2 = 1 << 15; // MessageFlags.IsComponentsV2
 
 function text(content) { return { type: 10, content: String(content).slice(0, 4000) }; }
 function sep(spacing = 1, divider = true) { return { type: 14, spacing, divider }; }
-function button({ id, label, style = 2, emoji, url, disabled = false }) {
-  const b = { type: 2, style: url ? 5 : style, label: label?.slice(0, 80), disabled };
-  if (url) b.url = url; else b.custom_id = id;
-  if (emoji) b.emoji = typeof emoji === 'string' ? { name: emoji } : emoji;
+const STYLE = { primary:1, secondary:2, success:3, danger:4, link:5, 1:1,2:2,3:3,4:4,5:5 };
+function normalizeEmoji(emoji) {
+  if (!emoji) return undefined;
+  if (typeof emoji === 'object') return (emoji.id || emoji.name) ? emoji : undefined;
+  const e = String(emoji).trim();
+  if (!e) return undefined;
+  const m = e.match(/^<(a?):(\w+):(\d+)>$/);
+  if (m) return { name: m[2], id: m[3], animated: !!m[1] };
+  if (e.includes('\uFFFD') || e.includes('�') || e.includes('�Y') || e.includes('�s') || e.includes('�o') || e.includes('Ÿ')) return undefined;
+  return { name: e };
+}
+function button(arg1, label, style = 2, emoji, url, disabled = false) {
+  const o = (arg1 && typeof arg1 === 'object') ? arg1 : { id: arg1, label, style, emoji, url, disabled };
+  const st = STYLE[o.style] ?? (Number.isInteger(o.style) ? o.style : 2);
+  const b = { type: 2, style: o.url ? 5 : st, label: String(o.label ?? 'Botao').slice(0, 80), disabled: !!o.disabled };
+  if (o.url) b.url = o.url; else b.custom_id = String(o.id || o.custom_id || 'noop');
+  const em = normalizeEmoji(o.emoji);
+  if (em) b.emoji = em;
   return b;
 }
 function row(...components) { return { type: 1, components: components.filter(Boolean).slice(0,5) }; }

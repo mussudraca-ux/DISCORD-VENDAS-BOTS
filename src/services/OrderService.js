@@ -23,7 +23,7 @@ class OrderService {
     return order;
   }
 
-  async get(id) { return (await this.db.stores.orders.read())[id] || null; }
+  async get() { return (await this.db.stores.orders.read())[id] || null; }
   async byTxid(tx) { return Object.values(await this.db.stores.orders.read()).find(o => o.txid === tx || o.payment?.txid === tx) || null; }
   async listByUser(userId, limit = 10) { return Object.values(await this.db.stores.orders.read()).filter(o => o.userId === userId).sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,limit); }
 

@@ -8,6 +8,7 @@ const THEME = {
     success: 0x22c55e,
     danger: 0xef4444,
     warning: 0xf59e0b,
+    dark: 0x0d0d0f,
   },
   brand: {
     name: 'Premium Sales',

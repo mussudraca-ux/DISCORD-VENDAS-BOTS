@@ -12,6 +12,7 @@ module.exports = {
     .addSubcommand(s => s.setName('listar').setDescription('Lista cupons'))
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   async execute(interaction, ctx) {
+    await interaction.deferReply({ flags: 64 }).catch(()=>{});
     const sub = interaction.options.getSubcommand();
     if (sub === 'criar') {
       const c = await ctx.services.coupons.create({
@@ -21,10 +22,10 @@ module.exports = {
         maxUses: interaction.options.getInteger('usos') ?? null,
         active: true,
       });
-      return interaction.reply({ content: `Cupom criado: ${c.code}`, ephemeral: true });
+      return interaction.reply({ content: `Cupom criado: ${c.code}`, flags: 64 });
     }
     const list = await ctx.services.coupons.list();
     const body = list.length ? list.map(c=>`• ${c.code} ${c.type}:${c.value} usos:${c.usedCount||0}/${c.maxUses??'∞'} ${c.active?'ativo':'off'}`).join('\n').slice(0,1900) : 'Sem cupons.';
-    return interaction.reply({ content: body, ephemeral: true });
+    return interaction.editReply({ content: body });
   }
 };
