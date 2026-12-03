@@ -47,4 +47,40 @@ function receiptPanel(order, deliveryResult) {
   return { flags: 1<<15, components: [container([text(body)], THEME.colors.success)] };
 }
 
-module.exports = { storeEmbedPanel, cartPanel, paymentPanel, receiptPanel };
+function storeMultiPanel(products) {
+  const active = (products||[]).filter(p => p && p.active!==false && p.status!=='inactive');
+  const lines = active.slice(0,20).map((p,i)=> {
+    const plans = (p.plans||[]).filter(pl=>pl.active!==false);
+    const price = plans.length ? Math.min(...plans.map(pl=>Number(pl.price||0))) : Number(p.price||0);
+    return '**' + (i+1) + '. ' + p.name + '**\n' + truncate(p.description||'Sem descri??o', 80) + '\nA partir de **' + moneyBRL(price) + '**';
+  }).join('\n\n') || 'Nenhum produto dispon?vel.';
+  const opts = active.slice(0,25).map(p => ({
+    label: String(p.name||'Produto').slice(0,100),
+    value: String(p.id),
+    description: moneyBRL(Number(p.price||0)).slice(0,100),
+  }));
+  const children = [
+    text('## ' + THEME.brand.name + '\n' + THEME.brand.tagline),
+    sep(),
+    text(lines),
+  ];
+  if (opts.length) {
+    children.push(sep());
+    children.push({ type: 1, components: [{ type: 3, custom_id: 'shop:select', placeholder: 'Selecione um produto...', min_values: 1, max_values: 1, options: opts }] });
+  }
+  return { flags: 1<<15, components: [container(children, THEME.colors.primary)] };
+}
+
+function storeHubPanel(products) {
+  const list = (products||[]).filter(p=>p && p.status!=='inactive').slice(0,25);
+  const opts = list.map(p => ({ label: String(p.name||'Produto').slice(0,100), value: String(p.id), description: moneyBRL(Number(p.price||0)).slice(0,100) }));
+  const menu = { type: 1, components: [{ type: 3, custom_id: 'store_select_product', placeholder: 'Escolha um produto...', min_values: 1, max_values: 1, options: opts.length?opts:[{label:'Sem produtos', value:'none', description:'Cadastre produtos'}] }] };
+  return { flags: 1<<15, components: [container([
+    text('## ' + THEME.brand.name + '\n' + THEME.brand.tagline),
+    sep(),
+    text('Abra o produto desejado pelo menu abaixo.'),
+    menu
+  ], THEME.colors.dark)] };
+}
+
+module.exports = { storeEmbedPanel, storeMultiPanel, cartPanel, paymentPanel, receiptPanel, storeHubPanel };

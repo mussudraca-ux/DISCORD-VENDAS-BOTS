@@ -1,6 +1,6 @@
 const { ModalBuilder, TextInputBuilder, TextInputStyle, ActionRowBuilder, ChannelType, PermissionFlagsBits, AttachmentBuilder, StringSelectMenuBuilder } = require('discord.js');
 const { THEME } = require('../config/theme');
-const { cartPanel, paymentPanel, receiptPanel, storeEmbedPanel } = require('../ui/panels');
+const { cartPanel, paymentPanel, receiptPanel, storeEmbedPanel, storeMultiPanel } = require('../ui/panels');
 const { container, text, sep, row, button } = require('../ui/components');
 const { moneyBRL } = require('../utils/format');
 const { CART_STATUS, ORDER_STATUS, PAYMENT_STATUS } = require('../config/constants');
@@ -142,40 +142,15 @@ async function handleInteraction(interaction, ctx) {
         }
         if (action === 'publish') {
           const products = await services.products.list();
-          if (!products.length) return interaction.reply({ content: 'Nenhum produto cadastrado.', flags: 64 });
-          const opts = products.slice(0,25).map(p => ({ label: p.name.slice(0,100), value: p.id, description: moneyBRL(p.price).slice(0,100) }));
-          const menu = new StringSelectMenuBuilder().setCustomId('admin_publish_select').setPlaceholder('Selecione produto').addOptions(opts);
-          return interaction.reply({ components:[new ActionRowBuilder().addComponents(menu)], flags: 64 });
-        }
-        if (action === 'createcoupon') {
-          const modal = new ModalBuilder().setCustomId('admin_coupon_modal').setTitle('Criar cupom');
-          modal.addComponents(
-            new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('code').setLabel('Código').setStyle(TextInputStyle.Short).setRequired(true)),
-            new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('percent').setLabel('Desconto %').setStyle(TextInputStyle.Short).setRequired(true)),
-            new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('uses').setLabel('Usos máximos').setStyle(TextInputStyle.Short).setRequired(false))
-          );
-          return interaction.showModal(modal);
-        }
-        if (action === 'addstock') {
-          const modal = new ModalBuilder().setCustomId('admin_stock_modal').setTitle('Adicionar estoque');
-          modal.addComponents(
-            new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('product').setLabel('ID do produto').setStyle(TextInputStyle.Short).setRequired(true)),
-            new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('items').setLabel('Itens (1 por linha)').setStyle(TextInputStyle.Paragraph).setRequired(true))
-          );
-          return interaction.showModal(modal);
-        }
-        if (['orders','customers','logs','config','tickets'].includes(action)) {
-          const data = await (services.db?.stores?.[action]?.read?.() || services[action]?.list?.() || {});
-          const txt = JSON.stringify(data).slice(0,1800);
-          return interaction.reply({ flags:(1<<15)|64, components:[container([text(`## ${action}\n\`\`\`json\n${txt}\n\`\`\``)], THEME.colors.dark)] });
-        }
-        if (action === 'publish') {
-          const products = await services.products.list();
-          const opts = products.filter(p=>p.status==='active').slice(0,25).map(p=>({ label: p.name.slice(0,100), value: p.id, description: (p.category||'Geral').slice(0,100) }));
-          if (!opts.length) return interaction.reply({flags: 64, content:'Nenhum produto ativo.'});
-          const menu = new StringSelectMenuBuilder().setCustomId('admin_publish_select').setPlaceholder('Selecione produto').addOptions(opts);
-
-          return interaction.reply({ flags: 64, components:[new ActionRowBuilder().addComponents(menu)] });
+          if (!products.length) return safeReply(interaction, { content: 'Nenhum produto cadastrado.', flags: 64 });
+          if (action2 === 'all') {
+            await interaction.channel.send(storeMultiPanel(products));
+            return safeReply(interaction, { content: 'Vitrine completa publicada.', flags: 64 });
+          }
+          const opts = products.slice(0,25).map(p => ({ label: String(p.name||'Produto').slice(0,100), value: String(p.id), description: moneyBRL(Number(p.price||0)).slice(0,100) }));
+          const menu = { type: 1, components: [{ type: 3, custom_id: 'admin_publish_select', placeholder: 'Selecione produto para publicar', min_values: 1, max_values: 1, options: opts }] };
+          const btnAll = row(button('admin:publish:all','Publicar todos (vitrine)','success'));
+          return safeReply(interaction, { flags: 64, content: 'Selecione um produto para publicar, ou publique a vitrine completa:', components: [menu, btnAll] });
         }
         if (action === 'tickets') {
           return interaction.reply({ flags: 64, content: 'Sistema de tickets: use botões "Suporte" no carrinho/pedido. Categoria configurável em config.channels.ticketCategoryId.' });
@@ -209,11 +184,13 @@ async function handleInteraction(interaction, ctx) {
         return safeReply(interaction, { ...cartPanel(cart), flags: (1<<15)|64 });
       }
     }
-  } catch (err) {
+    } catch (err) {
     logger.error('interaction error', err?.stack || err?.message || err);
-    const msg = { content: 'Ocorreu um erro ao processar sua solicitação.', flags: 64 };
-    if (interaction.deferred || interaction.replied) return interaction.followUp(msg).catch(()=>{});
-    return interaction.reply(msg).catch(()=>{});
+    const msg = { content: 'Erro: ' + String(err?.message||err).slice(0,180), flags: 64 };
+    try {
+      if (interaction.deferred || interaction.replied) return await interaction.followUp(msg);
+      return await interaction.reply(msg);
+    } catch(e) { logger.error('interaction reply failed', e?.message||e); }
   }
 }
 

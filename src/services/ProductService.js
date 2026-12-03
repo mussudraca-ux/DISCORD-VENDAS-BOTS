@@ -3,8 +3,15 @@ const { uid } = require('../utils/ids');
 class ProductService {
   constructor(db) { this.db = db; }
 
-  async list() { return Object.values(await this.db.stores.products.read()); }
-  async get() { return (await this.db.stores.products.read())[id] || null; }
+  normalizeProduct(p){
+    if(!p) return null;
+    const plans = Array.isArray(p.plans)&&p.plans.length ? p.plans : (Array.isArray(p.variations)?p.variations:[]);
+    const normPlans = plans.map((pl,i)=>({ id: pl.id||`plan_${i+1}`, name: pl.name||'Padr?o', price: Number(pl.price ?? p.price ?? 0), active: pl.active!==false, stock: pl.stock }));
+    return { ...p, plans: normPlans, variations: normPlans, price: Number(p.price ?? normPlans[0]?.price ?? 0), active: p.active!==false && p.status!=='inactive' };
+  }
+  async list() { return Object.values(await this.db.stores.products.read()).map(p=>this.normalizeProduct(p)).filter(Boolean); }
+  async get(id) { return this.normalizeProduct((await this.db.stores.products.read())[id] || null); }
+  async getById(id) { return this.get(id); }
 
   async create(data) {
     const id = uid('prod');
@@ -19,8 +26,9 @@ class ProductService {
       variations: Array.isArray(data.variations) ? data.variations : [],
       createdAt: now, updatedAt: now, stats: { salesCount: 0, totalRevenue: 0 },
     };
+    product.variations = product.plans;
     await this.db.stores.products.update((all) => { all[id] = product; return all; });
-    return product;
+    return this.normalizeProduct(product);
   }
 
   async update(id, patch) {
