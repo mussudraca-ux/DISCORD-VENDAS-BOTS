@@ -1,0 +1,15 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+data/*.json
+carts.json
+config.json
+products.json
+stock.json
+*.log
+npm-debug.log*
+pm2*.log
+.DS_Store
+Thumbs.db
