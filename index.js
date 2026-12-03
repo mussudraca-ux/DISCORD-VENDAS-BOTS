@@ -2,6 +2,9 @@ const http = require('http');
 const { env, validateEnv } = require('./src/config/env');
 const logger = require('./src/utils/logger');
 const { createDB } = require('./src/database');
+
+process.on('unhandledRejection', (e) => logger.error('unhandledRejection', e?.stack || e?.message || e));
+process.on('uncaughtException', (e) => { logger.error('uncaughtException', e?.stack || e?.message || e); });
 const { ProductService } = require('./src/services/ProductService');
 const { StockService } = require('./src/services/StockService');
 const { CouponService } = require('./src/services/CouponService');
@@ -24,21 +27,23 @@ async function main() {
     console.error('Copie .env.example para .env e configure.');
     process.exit(1);
   }
-  const { stores } = createDB(process.cwd());
+  const db = createDB(path.join(process.cwd(), 'data'));
+  await db.init();
+  const { stores } = db;
   const services = {};
-  services.products = new ProductService(stores);
-  services.stock = new StockService(stores);
-  services.coupons = new CouponService(stores);
-  services.orders = new OrderService(stores);
-  services.customers = new CustomerService(stores);
-  services.config = new ConfigService(stores);
-  services.carts = new CartService(stores, env);
-  services.payments = new PaymentService(stores, env, logger);
-  services.delivery = new DeliveryService(stores);
-  services.tickets = new TicketService(stores);
-  const ctx = { env, stores, services, logger };
+  services.products = new ProductService(db);
+  services.stock = new StockService(db);
+  services.coupons = new CouponService(db);
+  services.orders = new OrderService(db);
+  services.customers = new CustomerService(db);
+  services.config = new ConfigService(db);
+  services.carts = new CartService(db, env);
+  services.payments = new PaymentService(db, env, logger);
+  services.delivery = new DeliveryService(db, services.stock, logger);
+  services.tickets = new TicketService(db, env);
+  const ctx = { env, stores, db, services, logger };
   const client = await createClient(ctx);
-  services.logs = new LogService(stores, client);
+  services.logs = new LogService(db, client, env);
   services.voice = new VoiceService(client, env, logger);
   ctx.client = client;
 
@@ -93,4 +98,6 @@ async function main() {
   await client.login(env.DISCORD_TOKEN);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+process.on('unhandledRejection', (e) => logger.error('unhandledRejection', e?.stack || e?.message || e));
+process.on('uncaughtException', (e) => { logger.error('uncaughtException', e?.stack || e?.message || e); });
+main().catch((e) => { logger.error('fatal', e?.stack || e?.message || e); process.exit(1); });

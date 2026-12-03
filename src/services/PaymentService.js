@@ -5,7 +5,9 @@ const { txid } = require('../utils/ids');
 const { PAYMENT_STATUS } = require('../config/constants');
 
 class PaymentService {
-  constructor(db, env, logger) { this.db = db; this.env = env; this.logger = logger; this.efi = null; this.initEfi(); }
+  constructor(db, env, logger) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; this.env = env; this.logger = logger; this.efi = null; this.initEfi(); }
   initEfi() {
     if (!this.env.EFI_CLIENT_ID || !this.env.EFI_CLIENT_SECRET || !this.env.EFI_PIX_KEY) return;
     try {

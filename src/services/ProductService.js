@@ -1,7 +1,7 @@
 const { uid } = require('../utils/ids');
 
 class ProductService {
-  constructor(db) { this.db = db; }
+  constructor(db) { this.db = db; this.stores = (db && db.stores) ? db.stores : db; if (this.db) this.db.stores = this.stores; }
 
   normalizeProduct(p){
     if(!p) return null;

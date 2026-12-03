@@ -1,5 +1,7 @@
 class ConfigService {
-  constructor(db) { this.db = db; }
+  constructor(db) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; }
   async get() { return this.db.stores.config.read(); }
   async patch(patch) {
     return this.db.stores.config.update((cfg) => ({ ...cfg, ...patch, updatedAt: new Date().toISOString() }));

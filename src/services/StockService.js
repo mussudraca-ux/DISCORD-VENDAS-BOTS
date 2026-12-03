@@ -1,5 +1,7 @@
 class StockService {
-  constructor(db) { this.db = db; }
+  constructor(db) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; }
 
   async addKeys(productId, variationId, keys) {
     const clean = [...new Set(keys.map(k => String(k).trim()).filter(Boolean))];

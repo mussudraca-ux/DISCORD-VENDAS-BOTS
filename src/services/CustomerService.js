@@ -1,5 +1,7 @@
 class CustomerService {
-  constructor(db) { this.db = db; }
+  constructor(db) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; }
   async upsert(user, patch = {}) {
     let out;
     await this.db.stores.customers.update((all) => {

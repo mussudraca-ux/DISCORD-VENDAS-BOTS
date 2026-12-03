@@ -1,7 +1,9 @@
 const { ChannelType, PermissionFlagsBits } = require('discord.js');
 
 class TicketService {
-  constructor(db, env) { this.db = db; this.env = env; }
+  constructor(db, env) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; this.env = env; }
   async create({ guild, userId, reason, categoryId }) {
     const cat = categoryId || this.env.TICKETS_CATEGORY_ID;
     const name = `ticket-${userId.slice(-4)}-${Date.now().toString().slice(-4)}`.toLowerCase();

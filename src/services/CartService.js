@@ -2,7 +2,9 @@ const { uid } = require('../utils/ids');
 const { CART_STATUS } = require('../config/constants');
 
 class CartService {
-  constructor(db, env) { this.db = db; this.env = env; this.timers = new Map(); }
+  constructor(db, env) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; this.env = env; this.timers = new Map(); }
 
   async create(payload) {
     const id = uid('cart');

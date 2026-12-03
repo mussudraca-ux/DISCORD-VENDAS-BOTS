@@ -1,7 +1,9 @@
 const { uid } = require('../utils/ids');
 
 class CouponService {
-  constructor(db) { this.db = db; }
+  constructor(db) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; }
 
   async list() { return Object.values(await this.db.stores.coupons.read()); }
   async getByCode(code) {

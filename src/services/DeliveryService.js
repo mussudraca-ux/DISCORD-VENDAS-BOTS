@@ -2,7 +2,9 @@ const { AttachmentBuilder } = require('discord.js');
 const { PRODUCT_TYPES } = require('../config/constants');
 
 class DeliveryService {
-  constructor(db, stockService, logger) { this.db = db; this.stock = stockService; this.logger = logger; }
+  constructor(db, stockService, logger) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; this.stock = stockService; this.logger = logger; }
 
   async deliver(order, client) {
     if (order.delivery?.status === 'delivered') return { ok: true, duplicate: true };

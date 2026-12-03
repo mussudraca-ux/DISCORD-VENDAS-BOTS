@@ -2,7 +2,9 @@ const { uid, txid } = require('../utils/ids');
 const { ORDER_STATUS, PAYMENT_STATUS } = require('../config/constants');
 
 class OrderService {
-  constructor(db) { this.db = db; }
+  constructor(db) {
+    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
+    if (this.db) this.db.stores = this.stores; this.db = db; }
 
   async create(payload) {
     const id = uid('ord');
