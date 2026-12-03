@@ -1,4 +1,5 @@
 const http = require('http');
+const path = require('path');
 const { env, validateEnv } = require('./src/config/env');
 const logger = require('./src/utils/logger');
 const { createDB } = require('./src/database');
@@ -47,7 +48,7 @@ async function main() {
   services.voice = new VoiceService(client, env, logger);
   ctx.client = client;
 
-  client.once('ready', async () => {
+  client.once('clientReady', async () => {
     services.voice.start();
   });
   client.on('voiceStateUpdate', () => {
@@ -98,6 +99,4 @@ async function main() {
   await client.login(env.DISCORD_TOKEN);
 }
 
-process.on('unhandledRejection', (e) => logger.error('unhandledRejection', e?.stack || e?.message || e));
-process.on('uncaughtException', (e) => { logger.error('uncaughtException', e?.stack || e?.message || e); });
 main().catch((e) => { logger.error('fatal', e?.stack || e?.message || e); process.exit(1); });

@@ -46,7 +46,9 @@ async function createClient(ctx) {
       logger.error('Falha ao registrar comandos', e?.message || e);
     }
   });
-  client.on('interactionCreate', (interaction) => handleInteraction(interaction, ctx));
+  client.on('error', (e) => logger.error('client error', e?.stack || e?.message || e));
+  client.on('warn', (m) => logger.warn('client warn', m));
+  client.on('interactionCreate', (interaction) => { handleInteraction(interaction, ctx).catch((e) => logger.error('interactionCreate error', e?.stack || e?.message || e)); });
   return client;
 }
 module.exports = { createClient };
