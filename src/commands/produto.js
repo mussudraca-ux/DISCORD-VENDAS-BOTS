@@ -26,7 +26,7 @@ module.exports = {
         deliveryValue: interaction.options.getString('entrega') || '',
         active: true,
       });
-      return interaction.reply({ content: `Produto criado: ${p.name} (ID: ${p.id})`, flags: 64 });
+      return interaction.editReply({ content: `Produto criado: ${p.name} (ID: ${p.id})` });
     }
     if (sub === 'listar') {
       const ps = await ctx.services.products.list();
@@ -36,7 +36,7 @@ module.exports = {
     if (sub === 'remover') {
       const id = interaction.options.getString('id', true);
       await ctx.services.products.remove(id);
-      return interaction.reply({ content: `Produto removido: ${id}`, flags: 64 });
+      return interaction.editReply({ content: `Produto removido: ${id}` });
     }
   }
 };

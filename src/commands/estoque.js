@@ -17,12 +17,12 @@ module.exports = {
       const raw = interaction.options.getString('itens', true);
       const items = raw.split(/\r?\n|,|;/).map(s=>s.trim()).filter(Boolean);
       const r = await ctx.services.stock.add(pid, items);
-      return interaction.reply({ content: `Estoque ${pid}: +${r.added} (total ${r.total})`, flags: 64 });
+      return interaction.editReply({ content: `Estoque ${pid}: +${r.added} (total ${r.total})` });
     }
     if (sub === 'ver') {
       const p = await ctx.services.products.get(pid);
       const count = await ctx.services.stock.count(pid, p?.defaultPlanId || null);
-      return interaction.reply({ content: `Estoque ${pid}: ${count} itens`, flags: 64 });
+      return interaction.editReply({ content: `Estoque ${pid}: ${count} itens` });
     }
   }
 };

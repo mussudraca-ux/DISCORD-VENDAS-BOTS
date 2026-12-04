@@ -22,7 +22,7 @@ module.exports = {
         maxUses: interaction.options.getInteger('usos') ?? null,
         active: true,
       });
-      return interaction.reply({ content: `Cupom criado: ${c.code}`, flags: 64 });
+      return interaction.editReply({ content: `Cupom criado: ${c.code}` });
     }
     const list = await ctx.services.coupons.list();
     const body = list.length ? list.map(c=>`• ${c.code} ${c.type}:${c.value} usos:${c.usedCount||0}/${c.maxUses??'∞'} ${c.active?'ativo':'off'}`).join('\n').slice(0,1900) : 'Sem cupons.';

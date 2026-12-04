@@ -28,7 +28,9 @@ function createDB(dataDir) {
     for (const store of Object.values(stores)) await store.init();
   }
 
-  return { stores, init };
+  const db = { stores, init };
+  for (const [k, store] of Object.entries(stores)) db[k] = store;
+  return db;
 }
 
 module.exports = { createDB };

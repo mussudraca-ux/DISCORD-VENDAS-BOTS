@@ -3,43 +3,46 @@ const { PRODUCT_TYPES } = require('../config/constants');
 
 class DeliveryService {
   constructor(db, stockService, logger) {
-    this.stores = (this.db && this.db.stores) ? this.db.stores : (db.stores || db);
-    if (this.db) this.db.stores = this.stores; this.db = db; this.stock = stockService; this.logger = logger; }
+    this.stores = db?.stores || db;
+    this.stock = stockService;
+    this.logger = logger;
+  }
+  _s() { return this.stores; }
 
   async deliver(order, client) {
-    if (order.delivery?.status === 'delivered') return { ok: true, duplicate: true };
-    const product = (await this.db.stores.products.read())[order.productId];
-    if (!product) throw new Error('Produto não encontrado para entrega');
-    const type = order.deliveryType || product.deliveryType || PRODUCT_TYPES.KEY;
-    let payload = { type, content: null, files: [], roleGranted: false };
+    if (order.delivery?.status === 'delivered') return { ok: true, already: true };
+    const user = await client.users.fetch(order.userId);
+    const files = [];
+    let content = '';
 
-    if (type === PRODUCT_TYPES.KEY) {
-      const key = order.delivery?.key || await this.stock.reserveKey(order.productId, order.variationId);
-      payload.content = `🔑 **Sua entrega**\nProduto: **${order.productName}**\nPlano: **${order.variationName}**\nChave: \`${key}\``;
-      payload.key = key;
-    } else if (type === PRODUCT_TYPES.ROLE) {
-      const roleId = order.deliveryRoleId || product.deliveryRoleId;
-      if (roleId) {
-        try {
-          const guild = client.guilds.cache.get(order.guildId) || await client.guilds.fetch(order.guildId);
-          const member = await guild.members.fetch(order.userId);
-          await member.roles.add(roleId, `Entrega pedido ${order.id}`);
-          payload.roleGranted = true;
-          payload.content = `✅ Cargo entregue: <@&${roleId}>`;
-        } catch (e) { payload.content = `⚠️ Pagamento confirmado, mas falha ao entregar cargo <@&${roleId}>: ${e.message}`; }
-      } else payload.content = '⚠️ Produto configurado para cargo, mas sem cargo definido.';
-    } else if (type === PRODUCT_TYPES.FILE) {
-      const filePath = order.deliveryValue || product.deliveryValue;
-      if (filePath) { payload.files.push(new AttachmentBuilder(filePath)); payload.content = '📦 Seu arquivo digital está anexado.'; }
-      else payload.content = '⚠️ Arquivo de entrega não configurado.';
-    } else if (type === PRODUCT_TYPES.LINK) {
-      const link = order.deliveryValue || product.deliveryValue;
-      payload.content = `🔗 **Entrega**\n${link ? `Acesse: ${link}\n` : ''}Use este acesso com segurança.`;
-    } else {
-      payload.content = `📦 **Entrega**\n${order.deliveryValue || product.deliveryValue || 'Siga as instruções do vendedor.'}`;
+    for (const item of order.items || []) {
+      const product = (await this._s().products.read() || {})[item.productId];
+      const variation = (product?.variations || []).find(v => v.id === item.variationId);
+      const type = variation?.deliveryType || item.deliveryType || product?.type;
+
+      if (type === PRODUCT_TYPES.LICENSE) {
+        for (let i = 0; i < Number(item.quantity || 1); i += 1) {
+          const key = await this.stock.reserveKey(item.productId, item.variationId);
+          content += key ? `\n🔑 **${product?.name || item.name}**: \`\`\`${key}\`\`\`` : `\n⚠️ Sem estoque para **${product?.name || item.name}**`;
+        }
+      } else if (type === PRODUCT_TYPES.LINK) {
+        const link = variation?.deliveryPayload?.url || variation?.deliveryPayload?.link || product?.delivery?.payload?.url || 'Link não configurado';
+        content += `\n🔗 **${product?.name || item.name}**: ${link}`;
+      } else if (type === PRODUCT_TYPES.FILE) {
+        const filePath = variation?.deliveryPayload?.filePath || product?.delivery?.payload?.filePath;
+        if (filePath) files.push(new AttachmentBuilder(filePath));
+        content += `\n📦 **${product?.name || item.name}**: arquivo anexado.`;
+      } else if (type === PRODUCT_TYPES.ROLE) {
+        content += `\n🎭 **${product?.name || item.name}**: cargo será atribuído automaticamente quando aplicável.`;
+      } else {
+        const text = variation?.deliveryPayload?.text || product?.delivery?.payload?.text || 'Entrega registrada.';
+        content += `\n📄 **${product?.name || item.name}**: ${text}`;
+      }
     }
 
-    await this.db.stores.orders.update(all => { if (all[order.id]) all[order.id].delivery = { status: 'delivered', deliveredAt: new Date().toISOString(), ...payload, files: undefined }; return all; });
+    const payload = { content: `✅ **Entrega do pedido ${order.id}**${content}`.slice(0, 1900), files: files.slice(0, 10) };
+    await user.send(payload);
+    await this._s().orders.update((all) => { if (all[order.id]) all[order.id].delivery = { status: 'delivered', deliveredAt: new Date().toISOString(), content: payload.content }; return all; });
     return { ok: true, ...payload };
   }
 }
